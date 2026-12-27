@@ -14,6 +14,15 @@
 [elytra]: https://github.com/pajamasoft/pjs-media/blob/main/icons/elytra.png?raw=true
 
 ![](https://github.com/pajamasoft/pjs-media/blob/main/images/title-small.png?raw=true)
+
+## 
+## Commands
+| Command | Description |
+| --- | --- |
+| /pje enchant {enchantment} {level} | Enchant the held item |
+| /pje remove {enchantment} | Removes specified enchant from held item |
+##
+
 Enchantment Guide
 ##
 ## Enchantment Tiers
@@ -286,13 +295,6 @@ Certain enchants only work on specific groups of blocks depending on tool type. 
 | Emerald | Jump Boost |
 | Quartz | Slow Falling |
 | Glowstone | Glowing |
-##
-## 
-## Commands
-| Command | Description |
-| --- | --- |
-| /pje enchant {enchantment} {level} | Enchant the held item |
-| /pje remove {enchantment} | Removes specified enchant from held item |
 ##
 ## Plugin Compatibility
 PJ's Enchants works with all of my other plugins.
