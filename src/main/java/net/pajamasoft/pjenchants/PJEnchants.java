@@ -8,7 +8,8 @@
  */
 package net.pajamasoft.pjenchants;
 import net.pajamasoft.pJsLoot.PJsLoot;
-import net.pajamasoft.pjCombat.PJCombat;
+import net.pajamasoft.pJsTeams.PJsTeams;
+import net.pajamasoft.pjCombat.PJsCombat;
 import net.pajamasoft.pjLib.ItemType;
 import net.pajamasoft.pjcomputers.*;
 import org.bukkit.*;
@@ -35,9 +36,10 @@ public final class PJEnchants extends JavaPlugin {
     File playerdata;
 
     public PJEnchants pjEnchants;
-    public PJComputers pjc;
-    public PJCombat combat;
+    public static PJComputers pjc;
+    public static PJsCombat combat;
     public static PJsLoot loot;
+    public static PJsTeams teams;
 
     List<Player> online = new ArrayList<>();
     HashMap<UUID, Boolean> magnet = new HashMap<>();
@@ -92,12 +94,17 @@ public final class PJEnchants extends JavaPlugin {
         }
 
         try {
-            combat = (PJCombat) Bukkit.getPluginManager().getPlugin("PJsCombat");
+            combat = (PJsCombat) Bukkit.getPluginManager().getPlugin("PJsCombat");
         }catch(Exception ex){
             //
         }
         try {
             loot = (PJsLoot) Bukkit.getPluginManager().getPlugin("PJsLoot");
+        }catch(Exception ex){
+            //
+        }
+        try {
+            teams = (PJsTeams) Bukkit.getPluginManager().getPlugin("PJsTeams");
         }catch(Exception ex){
             //
         }
