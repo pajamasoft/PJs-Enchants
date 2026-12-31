@@ -5,7 +5,7 @@ import com.destroystokyo.paper.event.player.PlayerJumpEvent;
 import io.papermc.paper.event.entity.EntityMoveEvent;
 import it.unimi.dsi.fastutil.Pair;
 import net.pajamasoft.pjCombat.CombatPlayer;
-import net.pajamasoft.pjCombat.PJCombat;
+import net.pajamasoft.pjCombat.PJsCombat;
 import org.bukkit.*;
 import net.pajamasoft.pjLib.ItemType;
 import org.bukkit.attribute.Attribute;
@@ -35,19 +35,17 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 import net.pajamasoft.pjcomputers.PJPlayer;
-import net.pajamasoft.pjcomputers.PJComputers;
 
 import java.io.File;
 import java.util.*;
 
-import static net.pajamasoft.pjCombat.PJCombat.findPlayer;
+import static net.pajamasoft.pjCombat.PJsCombat.findPlayer;
 import static net.pajamasoft.pjLib.PJLib.*;
 import static net.pajamasoft.pjenchants.PJEnchants.*;
 
 public class listener implements Listener {
 
     PJEnchants pje;
-    private PJComputers pjc;
     File playerdata;
     FileConfiguration data;
     HashMap<UUID,Boolean> doublejump = new HashMap<>();
@@ -66,7 +64,6 @@ public class listener implements Listener {
         this.pje = pjEnchants;
         playerdata = pjEnchants.playerdata;
         data = pjEnchants.data;
-        this.pjc = pjEnchants.pjc;
     }
 
     @EventHandler
@@ -674,16 +671,11 @@ public class listener implements Listener {
         }
         assert bow != null;
 
-//        if(!Objects.requireNonNull(bow.getItemMeta()).hasLore()) {
-//            Bukkit.broadcastMessage("Entity "+e.getEntity().getType()+" shot arrow from bow without LORE");
-//            return;
-//        }
-
         if(p!=null) {
             UUID id = p.getUniqueId();
             proj.setCustomName(p.getName() + "%");
 
-            if (p.getInventory().getChestplate() != null) {
+            if (!p.getInventory().getChestplate().isEmpty()) {
                 if (p.getInventory().getChestplate().getType().equals(Material.ELYTRA)) {
                     ItemStack elytra = p.getInventory().getChestplate();
                     if (hasEnchantment(elytra, Enchant.DRACONIC) && p.isGliding() && p.getInventory().contains(Material.FIRE_CHARGE)) {
@@ -787,17 +779,17 @@ public class listener implements Listener {
                             }
                         if(nearest!=null) {
                             boolean rightType = false;
-                            if(nearest instanceof Player){
+                            if(nearest instanceof Player pn){
                                 if (pjc != null && finalP != null) {
                                     PJPlayer p1 = pjc.findPlayer(finalP.getUniqueId());
-                                    PJPlayer p2 = pjc.findPlayer(((Player) nearest).getUniqueId());
+                                    PJPlayer p2 = pjc.findPlayer(pn.getUniqueId());
                                     if(hasHealing) {
                                         if (p1.isFriendsWith(p2))
                                             rightType = true;
                                     }
                                 }
                                 else if (pje.combat != null){
-                                    CombatPlayer cp = PJCombat.findPlayer(((Player) nearest).getUniqueId());
+                                    CombatPlayer cp = PJsCombat.findPlayer(pn.getUniqueId());
                                     if(cp.getDifficulty() == 4)
                                         rightType = true;
                                 }
@@ -827,17 +819,29 @@ public class listener implements Listener {
             return;
 
         // Cancel if player's difficulty is set to peaceful in PJ's Combat
-        if (pje.combat != null) {
+        if (combat != null) {
             if (e.getHitEntity() != null) {
-                if (e.getHitEntity() instanceof Player && proj.getShooter() instanceof Player) {
-                    Player p1 = (Player) proj.getShooter();
-                    Player p2 = (Player) e.getHitEntity();
-                    if (!pje.combat.canPVP(p1, p2))
+                if (e.getHitEntity() instanceof Player p2 && proj.getShooter() instanceof Player p1) {
+                    if (!combat.canPVP(p1, p2))
                         return;
-                } else if (proj.getShooter() instanceof Player) {
-                    Player p = (Player) proj.getShooter();
+                } else if (proj.getShooter() instanceof Player p) {
                     if (findPlayer(p.getUniqueId()).getDifficulty() == 1)
                         return;
+                }
+            }
+        }
+
+        if(teams != null){
+            if(proj.getShooter() instanceof Player p){
+                if(!teams.canModifyChunk(p,proj.getChunk())){
+                    e.setCancelled(true);
+                    return;
+                }
+            }
+            else{
+                if(!teams.canModifyChunk(proj.getChunk())){
+                    e.setCancelled(true);
+                    return;
                 }
             }
         }
@@ -986,6 +990,8 @@ public class listener implements Listener {
                             boolean canbreak = true;
                             if (pjc != null)
                                 canbreak = pjc.canModifyChunk(ent.getChunk());
+                            if(teams != null)
+                                canbreak = teams.canModifyChunk(ent.getChunk());
                             if (!ent.isDead() && canbreak)
                                 ent.getWorld().createExplosion(ent.getLocation(), 0.5F, false, true);
                             arrow.remove();
@@ -1002,6 +1008,8 @@ public class listener implements Listener {
                             boolean canbreak = true;
                             if (pjc != null)
                                 canbreak = pjc.canModifyChunk(arrow.getChunk());
+                            if(teams != null)
+                                canbreak = teams.canModifyChunk(arrow.getChunk());
                             if (canbreak)
                                 b.getWorld().createExplosion(b.getLocation(), 1, false, true);
                             arrow.remove();
@@ -1340,6 +1348,10 @@ public class listener implements Listener {
             if(!pjc.canModifyChunk(p,block.getChunk()))
                 return;
 
+        if(teams != null)
+            if(!teams.canModifyChunk(p,block.getChunk()))
+                return;
+
         ItemStack tool = p.getInventory().getItemInMainHand();
         if(tool.getType().equals(Material.AIR))
             return;
@@ -1483,8 +1495,12 @@ public class listener implements Listener {
             if(pjc.findPlayer(id).isInParkour())
                 return;
         }
-        if(pje.combat != null)
-            if(PJCombat.findPlayer(id).getDifficulty() == 1)
+        if(teams != null){
+            if(!teams.canModifyChunk(p,p.getLocation().getChunk()))
+                return;
+        }
+        if(combat != null)
+            if(PJsCombat.findPlayer(id).getDifficulty() == 1)
                 return;
 
         if(a.equals(Action.LEFT_CLICK_AIR)||a.equals(Action.LEFT_CLICK_BLOCK)|| a == Action.PHYSICAL){
@@ -1567,6 +1583,9 @@ public class listener implements Listener {
             return;
         if(pjc != null)
             if(!pjc.canModifyChunk(p,p.getLocation().getChunk()))
+                return;
+        if(teams != null)
+            if(!teams.canModifyChunk(p,p.getLocation().getChunk()))
                 return;
 
         ItemStack weapon = p.getInventory().getItemInMainHand();
@@ -1668,12 +1687,15 @@ public class listener implements Listener {
             if (!pjc.canModifyChunk(p, p.getLocation().getChunk()))
                 return;
         }
-        if(pje.combat != null){
+        if(teams != null) {
+            if(!teams.canModifyChunk(p,p.getLocation().getChunk()))
+                return;
+        }
+        if(combat != null){
             if(findPlayer(p.getUniqueId()).getDifficulty() == 1) // If player is in peaceful mode, stop secondary effects of enchants
                 return;
-            if(ent instanceof Player){
-                Player v = (Player)ent;
-                if(!pje.combat.canPVP(v,p)) // If victim does not have PVP enabled, cancel
+            if(ent instanceof Player v){
+                if(!combat.canPVP(v,p)) // If victim does not have PVP enabled, cancel
                     return;
             }
         }
